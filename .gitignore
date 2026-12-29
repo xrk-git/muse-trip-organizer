@@ -1,0 +1,17 @@
+# Dependencies. On the hosting platform the real install lives here; locally
+# it is a symlink to tests/node_modules created by `bun run setup` in tests/.
+node_modules
+.bun-cache/
+
+# Local test output (client bundle for e2e, tsc build info, screenshots).
+tests/.tmp/
+
+# Local agent worktrees.
+.claude/
+
+# Build output and data of the hosting platform.
+.space-build/
+client/dist/
+server/dist/
+*.tsbuildinfo*
+app.db*

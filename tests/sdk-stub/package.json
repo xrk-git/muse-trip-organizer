@@ -1,0 +1,14 @@
+{
+  "name": "@hatch/space-sdk",
+  "version": "0.0.0-local-stub",
+  "private": true,
+  "type": "module",
+  "description": "Local stand-in for the platform SDK, used only by tests/. Never deployed.",
+  "exports": {
+    ".": "./index.ts",
+    "./client": "./client.tsx",
+    "./fields": "./fields.ts",
+    "./pdf": "./pdf.tsx",
+    "./build": "./build.ts"
+  }
+}

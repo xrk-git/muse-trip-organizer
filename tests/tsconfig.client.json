@@ -1,0 +1,7 @@
+{
+  "extends": "../client/tsconfig.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./.tmp/tsbuildinfo.client"
+  },
+  "include": ["../client/src/**/*", "../server/src/**/*"]
+}

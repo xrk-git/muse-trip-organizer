@@ -1,0 +1,688 @@
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 36px;
+  --text-4xl--line-height: 40px;
+}
+
+:root {
+  color-scheme: light dark;
+  /* Magazine editorial palette: warm paper, ink black, deep forest
+     accent, matte bronze reserved for rules, numbers and kickers. */
+  --bg: #f6f1e6;
+  --surface: #fffcf3;
+  --surface-alt: #efe7d3;
+  --text: #17130d;
+  --dim: #7d7060;
+  --border: #ddd1ba;
+  --accent: #14362a;
+  --accent-soft: #e4ecdf;
+  --accent-fg: #ffffff;
+  --btn-bg: #17130d;
+  --btn-fg: #fffcf3;
+  --danger: #b23c0e;
+  --danger-fg: #ffffff;
+  --danger-soft: #f9e8da;
+  --gold: #a07e4b;
+  --gold-dark: #84663a;
+  --rust: #a63d24;
+  --ink-2: #4f4638;
+  --line-soft: #e8e2d3;
+  --hero-bg: #17130d;
+  --hero-fg: #f8f2e3;
+  --hero-ok: #86cf9a;
+  --hero-warn: #f2b183;
+  --radius: 8px;
+  /* Category hues: one per kind of thing, so a flight, a hotel, a train,
+     a booked show, a meal or a sight is told apart at a glance. The paper
+     palette above stays for everything else; red (--danger) is kept for
+     problems only (unbooked legs, deadlines). */
+  --c-flight: #1d5fa8;
+  --c-flight-soft: #e3edf9;
+  --c-hotel: #6f3fa6;
+  --c-hotel-soft: #efe7f8;
+  --c-transit: #0b6f66;
+  --c-transit-soft: #dbf0eb;
+  --c-activity: #a5490c;
+  --c-activity-soft: #fbead8;
+  --c-food: #b0284f;
+  --c-food-soft: #f9e4ea;
+  --c-sight: #3f6f14;
+  --c-sight-soft: #e6f0d8;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface-alt);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #13100c;
+    --surface: #1e1913;
+    --surface-alt: #292219;
+    --text: #f3ecdc;
+    --dim: #b3a58d;
+    --border: #3d3425;
+    --accent: #9fd3b6;
+    --accent-soft: #22382d;
+    --accent-fg: #10201a;
+    --btn-bg: #f3ecdc;
+    --btn-fg: #17130d;
+    --danger: #fb923c;
+    --danger-fg: #2a1503;
+    --danger-soft: #402a1a;
+    --gold: #c2a06b;
+    --gold-dark: #d3b57f;
+    --rust: #e08a6d;
+    --ink-2: #cdc2ab;
+    --line-soft: #2e2718;
+    --hero-bg: #ece3cd;
+    --hero-fg: #17130d;
+    --hero-ok: #1e7a46;
+    --hero-warn: #a63d24;
+    --c-flight: #8db9ef;
+    --c-flight-soft: #1b2a3e;
+    --c-hotel: #c7a7ee;
+    --c-hotel-soft: #2a2140;
+    --c-transit: #6fcfc0;
+    --c-transit-soft: #13302b;
+    --c-activity: #f0a764;
+    --c-activity-soft: #3a2814;
+    --c-food: #f190ad;
+    --c-food-soft: #3a1d27;
+    --c-sight: #a9d475;
+    --c-sight-soft: #24301a;
+  }
+}
+
+.font-display {
+  font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, "Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", serif;
+}
+
+/* Latin companion line next to a Chinese serif headline (demo: Playfair
+   italic subtitles like "Upcoming Journeys"). System serif italic keeps
+   the same voice without a webfont download. */
+.mag-latin {
+  font-family: "Playfair Display", "Iowan Old Style", Palatino, Georgia, serif;
+  font-style: italic;
+}
+
+/* Monospace numerals for times, prices and codes (demo: IBM Plex Mono). */
+.font-mono-num {
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cover / detail facts strip (demo .cover-facts / .d-facts): hairline
+   separated cells, 4 across on desktop, 2 across on phones with the
+   second row ruled off instead of a stray left border. */
+.mag-facts > * {
+  border-left: 1px solid var(--border);
+}
+.mag-facts > *:first-child {
+  border-left: 0;
+}
+@media (max-width: 639px) {
+  .mag-facts > *:nth-child(odd) {
+    border-left: 0;
+  }
+  .mag-facts > *:nth-child(n + 3) {
+    border-top: 1px solid var(--border);
+  }
+}
+
+/* Facts strip merged into the detail hero card (纸面续页): dividers take
+   the card's own ink at low strength instead of the page hairline, and
+   the outer cells sit flush with the card's text edge. */
+.mag-facts-hero > * {
+  border-left-color: color-mix(in srgb, currentColor 22%, transparent);
+}
+.mag-facts-hero > *:first-child {
+  padding-left: 0;
+}
+.mag-facts-hero > *:last-child {
+  padding-right: 0;
+}
+@media (max-width: 639px) {
+  .mag-facts-hero > *:nth-child(odd) {
+    padding-left: 0;
+  }
+  .mag-facts-hero > *:nth-child(even) {
+    padding-right: 0;
+  }
+  .mag-facts-hero > *:nth-child(n + 3) {
+    border-top-color: color-mix(in srgb, currentColor 22%, transparent);
+  }
+}
+
+/* Perforated tear line inside the hero card: a dashed perforation that
+   runs edge to edge (negative margins cancel the card padding) with a
+   punch notch cut into each side, so the facts below read as the stub
+   of the same itinerary sheet as the countdown above. */
+.perf-tear {
+  position: relative;
+  margin: 14px -20px 0;
+  border-top: 2px dashed color-mix(in srgb, currentColor 32%, transparent);
+}
+.perf-notch {
+  position: absolute;
+  top: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--bg);
+  transform: translateY(-50%);
+}
+.perf-notch-l {
+  left: -9px;
+}
+.perf-notch-r {
+  right: -9px;
+}
+
+/* ---- magazine editorial utilities ---- */
+/* Small spaced label that sits above a headline, newspaper-style. */
+.mag-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+/* Double rule: a thick ink line with a hairline beneath it — the
+   classic masthead / chapter divider. */
+.mag-rule-double {
+  border-top: 3px solid var(--text);
+  position: relative;
+}
+.mag-rule-double::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--text);
+}
+
+/* Thin bronze rule used under section titles. */
+.mag-rule-gold {
+  height: 2px;
+  width: 44px;
+  background: var(--gold);
+}
+
+/* Editorial entry: no shadow, separation by rules and whitespace. */
+.mag-card {
+  box-shadow: none;
+}
+
+/* Oversized serif index number for the contents-style trip list. */
+.mag-index {
+  font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, "Songti SC", "STSong", serif;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* ---- editor's picks (demo § 02, verbatim layout) ----
+   Section head: mono section number in rust, serif title, italic Latin
+   subtitle, and a hairline rule filling the rest of the row — the same
+   .sec-head pattern the demo uses for § 01 / § 02. */
+.mag-sec-head {
+  margin-top: 52px;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.mag-sec-no {
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--rust);
+  white-space: nowrap;
+}
+.mag-sec-title {
+  font-size: clamp(22px, 4vw, 30px);
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  color: var(--text);
+  white-space: nowrap;
+}
+.mag-sec-latin {
+  font-style: italic;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+}
+.mag-sec-rule {
+  flex: 1;
+  min-width: 32px;
+  border-top: 1px solid var(--border);
+  transform: translateY(-5px);
+}
+
+/* Picks body: numbered rows on the left, sticky portrait on the right
+   (demo .picks / .pick / .picks-fig). */
+.mag-picks {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 34px;
+  margin-top: 22px;
+  align-items: start;
+}
+.mag-picks.no-fig {
+  grid-template-columns: 1fr;
+}
+.mag-pick {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 16px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.mag-pick:first-child {
+  padding-top: 2px;
+}
+.mag-pick:last-of-type {
+  border-bottom: 0;
+}
+.mag-pick-no {
+  font-size: 24px;
+  font-style: italic;
+  line-height: 1.2;
+  color: var(--gold);
+}
+.mag-pick-title {
+  font-size: 18.5px;
+  font-weight: 900;
+  line-height: 1.35;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.mag-tag-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: 2px;
+  margin-left: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--rust);
+  border: 1px solid var(--rust);
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+}
+.mag-pick-text {
+  font-size: 13.5px;
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+.mag-pick-when {
+  margin-top: 7px;
+  font-size: 12px;
+  color: var(--dim);
+}
+.mag-picks-fig {
+  position: sticky;
+  top: 76px;
+  margin: 0;
+}
+.mag-picks-fig img {
+  width: 100%;
+  height: 430px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.mag-picks-fig figcaption {
+  margin-top: 9px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  letter-spacing: 0.05em;
+  color: var(--dim);
+}
+@media (max-width: 860px) {
+  .mag-picks {
+    grid-template-columns: 1fr;
+  }
+  .mag-picks-fig {
+    position: static;
+    order: -1;
+  }
+  .mag-picks-fig img {
+    height: 250px;
+  }
+}
+
+/* ---- button system (Instagram-style, compact & refined) ----
+   One scale for the whole app: primary buttons 32px tall, 8px radius,
+   13px semibold; small buttons 28px / 12.5px; icon buttons 32px square
+   with an 8px radius. Four tiers only — solid, light fill, outline,
+   plain text — told apart by fill, never by size. The JSX carries these
+   sizes as h-8 / h-7 utilities; the rules below add the shared press
+   and focus behaviour every button gets. */
+button {
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.12s ease, background-color 0.12s ease;
+}
+button:not(:disabled):active {
+  opacity: 0.82;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ---- detail-page toolbar (案一 · 发丝线刊头式) ----
+   No container at all: the bar is pure editorial ruling — a 3px
+   double rule on top (the same language as the double rule above
+   the trip title below it), one hairline underneath, and equal
+   cells set in the serif display face, split by hairline verticals
+   inset from both edges. Nothing is filled; the export cell is
+   picked out in gold, and when a PDF has been generated the fourth
+   cell (保存 / 分享) grows in place at the end of the same row in
+   gold too, turning to the accent green once the hand-off happened. */
+.detail-toolbar {
+  display: flex;
+  align-items: stretch;
+  border-top: 3px double var(--text);
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
+}
+/* Sticky host for the detail toolbar: the bar stays pinned to the
+   top of the scrolling page (the SDK root scroller) so 返回首页 /
+   同步本行程 / 导出 PDF — and 保存 / 分享 once it appears — are
+   reachable from anywhere in a long detail page. The host is a
+   full-width band in the page column (negative side margins cancel
+   the page's px-4 gutters, matching padding restores the bar's
+   alignment) painted with the opaque page background, so scrolled
+   content never shows through above, below, or beside the bar; the
+   sync / export status line lives inside the same band and stays
+   covered too. The 8px bottom padding is cancelled by an equal
+   negative margin, so the in-flow spacing under the bar is exactly
+   what it was before — the padding only exists as an opaque buffer
+   strip under the bar while it is stuck. z-index 40 keeps the bar
+   above scrolling sections, hero images and maps, but below the
+   fixed z-50 overlays (PDF preview, lightbox, dialogs). */
+.detail-toolbar-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  margin-left: -1rem;
+  margin-right: -1rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  padding-bottom: 8px;
+  margin-bottom: -8px;
+  background: var(--bg);
+}
+.detail-toolbar-cell {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 46px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 6px;
+  font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, "Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", serif;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.14em;
+  color: var(--text);
+  background: transparent;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, opacity 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.detail-toolbar-cell svg {
+  color: var(--dim);
+}
+.detail-toolbar-cell + .detail-toolbar-cell::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 1px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+@media (max-width: 420px) {
+  .detail-toolbar-cell {
+    height: 44px;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    gap: 5px;
+    padding: 0 2px;
+  }
+  /* Four cells on a narrow phone: tighten the serif row one more
+     step so 同步本行程 / 保存 / 分享 never clip. */
+  .detail-toolbar-four .detail-toolbar-cell {
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
+    gap: 4px;
+  }
+  .detail-toolbar-four .detail-toolbar-cell svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+.detail-toolbar-cell:active {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.detail-toolbar-cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.detail-toolbar-cell:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.detail-toolbar-cell-accent {
+  color: var(--gold-dark);
+}
+.detail-toolbar-cell-accent svg {
+  color: var(--gold-dark);
+}
+/* Fourth cell (保存 / 分享): gold like the export cell while the
+   hand-off is still pending — no fill, the masthead row stays flat. */
+.detail-toolbar-cell-primary {
+  color: var(--gold-dark);
+}
+.detail-toolbar-cell-primary svg {
+  color: var(--gold-dark);
+}
+/* Once the PDF has been handed off, the cell turns accent green. */
+.detail-toolbar-cell-sent {
+  color: var(--accent);
+}
+.detail-toolbar-cell-sent svg {
+  color: var(--accent);
+}
+@keyframes toolbar-cell-in {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.toolbar-cell-in {
+  animation: toolbar-cell-in 0.3s ease both;
+}
+@keyframes toolbar-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.toolbar-spin {
+  animation: toolbar-spin 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toolbar-cell-in,
+  .toolbar-spin {
+    animation: none;
+  }
+}
+
+/* ---- page navigation transition （方案三 · 淡入上浮） ----
+   Every view switch (home → trip detail, detail → home, opening a
+   freshly imported trip) remounts the view inside .page-enter: the
+   page fades in while its top-level blocks rise one after another
+   with a short stagger — a soft settle, never a slide. fill-mode
+   backwards applies the hidden first frame only during each block's
+   delay; once a rise finishes no transform is retained, so fixed
+   overlays nested inside a block (PDF preview, image lightbox)
+   keep positioning against the viewport as usual. */
+@keyframes page-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.page-enter > * {
+  animation: page-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.page-enter > *:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.page-enter > *:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.page-enter > *:nth-child(4) {
+  animation-delay: 0.15s;
+}
+.page-enter > *:nth-child(5) {
+  animation-delay: 0.2s;
+}
+.page-enter > *:nth-child(6) {
+  animation-delay: 0.25s;
+}
+.page-enter > *:nth-child(7) {
+  animation-delay: 0.3s;
+}
+.page-enter > *:nth-child(8) {
+  animation-delay: 0.35s;
+}
+.page-enter > *:nth-child(9) {
+  animation-delay: 0.4s;
+}
+.page-enter > *:nth-child(n + 10) {
+  animation-delay: 0.45s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter > * {
+    animation: none;
+  }
+}
+
+/* Systemic text rules: long mixed Chinese/English strings (prices, hotel
+   names, addresses) wrap inside their container instead of overflowing or
+   crushing a flex sibling to a single character per line. Elements that
+   must stay on one line opt out with whitespace-nowrap / truncate. */
+p, h1, h2, h3, h4, span, a, button, label, li {
+  overflow-wrap: break-word;
+}
+
+/* Guide day maps (Meta map runtime): numbered pins matching the day's
+   stop chips; the selected chip gets the same accent outline. */
+.pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: 13px;
+  font-weight: 700;
+  border: 2px solid var(--surface);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+}
+.pin--on {
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  transform: scale(1.18);
+}
+.guide-row-selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Jump targets of the 今天 panel (sections, itinerary days, segment
+   cards, guide days): scrolled into view clear of the sticky detail
+   toolbar, then ringed for a moment so the eye lands on them. */
+/* Clears the sticky detail band (toolbar + 页面目录 chips) on jumps. */
+.jump-target {
+  scroll-margin-top: 122px;
+}
+/* 页面目录: one row of chips that scrolls sideways, no scrollbar. */
+.section-nav-row {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.section-nav-row::-webkit-scrollbar {
+  display: none;
+}
+@keyframes jump-flash {
+  0%,
+  40% {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  100% {
+    box-shadow: 0 0 0 2px transparent;
+  }
+}
+.jump-flash {
+  border-radius: var(--radius);
+  animation: jump-flash 1.6s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jump-flash {
+    animation: none;
+  }
+}
+
+/* Category stripe on itinerary segment cards and guide cards: the card's
+   kind hue (App.tsx CAT_COLORS, passed in as --cat) down its left edge,
+   so the eye sorts flights / hotels / trains / meals / sights while
+   scrolling. !important: inline border colors on the card set all four
+   sides and must not repaint this one. */
+.cat-stripe {
+  border-left-width: 4px !important;
+  border-left-style: solid !important;
+  border-left-color: var(--cat, var(--border)) !important;
+}

@@ -1,0 +1,36 @@
+# Server tests and type checks, on the local stand-in for the platform SDK
+# (see README.md, "本地测试"). The browser checks need Chromium and are run
+# locally with `bun run e2e`.
+name: test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Install test dependencies
+        run: bun install --frozen-lockfile
+      - name: Link them at the repository root
+        run: bun run link
+      - name: Server tests
+        run: bun run test
+      - name: Type checks
+        run: bun run typecheck

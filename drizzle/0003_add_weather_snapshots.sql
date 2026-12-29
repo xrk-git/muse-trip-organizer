@@ -1,0 +1,20 @@
+CREATE TABLE weather_snapshots (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  trip_id INTEGER NOT NULL,
+  city_key TEXT NOT NULL,
+  city_label TEXT NOT NULL,
+  stay_label TEXT NOT NULL DEFAULT '',
+  query TEXT NOT NULL DEFAULT '',
+  location TEXT NOT NULL DEFAULT '',
+  summary TEXT NOT NULL DEFAULT '',
+  current_desc TEXT NOT NULL DEFAULT '',
+  current_temp REAL,
+  temp_unit TEXT NOT NULL DEFAULT '',
+  current_high REAL,
+  current_low REAL,
+  alerts_json TEXT NOT NULL DEFAULT '[]',
+  forecast_json TEXT NOT NULL DEFAULT '[]',
+  sources_json TEXT NOT NULL DEFAULT '[]',
+  trip_days_json TEXT NOT NULL DEFAULT '[]',
+  fetched_at INTEGER NOT NULL
+);

@@ -1,0 +1,90 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1792789285734,
+      "tag": "0001_initial",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1792789285734,
+      "tag": "0002_add_trips_segments_checklist_meta",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1792790309681,
+      "tag": "0003_add_weather_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1792796491153,
+      "tag": "0004_add_segment_vouchers",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1792804101679,
+      "tag": "0005_add_import_batches",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1792814152960,
+      "tag": "0006_add_guide_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1792815627047,
+      "tag": "0007_add_planning_flow",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1792816297309,
+      "tag": "0008_guide_images_events_special_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1792854172096,
+      "tag": "0009_add_trip_notes_for_append",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1792855318751,
+      "tag": "0010_add_guide_adjustments",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1795789057292,
+      "tag": "0011_add_trip_expenses",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1795924933488,
+      "tag": "0012_scan_changes_and_derived_reminders",
+      "breakpoints": true
+    }
+  ]
+}

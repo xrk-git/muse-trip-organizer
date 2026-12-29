@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM"],
+    "jsx": "react-jsx",
+    "types": ["bun-types", "react", "react-dom"],
+    "rootDir": "..",
+    "tsBuildInfoFile": "./.tmp/tsbuildinfo.tests",
+    "paths": {
+      "@space/privileged": ["../server/.generated/privileged.contract"]
+    }
+  },
+  "include": ["./*.ts", "./server/**/*", "./e2e/**/*", "./sdk-stub/**/*", "./privileged-alias/**/*"]
+}
