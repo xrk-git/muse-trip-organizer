@@ -2,7 +2,7 @@
 
 [English](README.md) · **中文**
 
-![确认邮件自动变成按天排列的行程](docs/screenshots/zh/cover.png)
+<img src="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/zh/cover.png" alt="确认邮件自动变成按天排列的行程">
 
 **自动查你的 Gmail，自动整理好你的旅行。**
 
@@ -22,14 +22,10 @@
 | **看天气** | 出发前 10 天起更新每一站的预报，并建议带什么衣服。 |
 | **发消息** | 每天一条简短消息，列出新加的预订和该处理的事；没有事就不发。 |
 
-<p>
-<img src="docs/screenshots/zh/home.png" alt="首页：从 Gmail 自动保存的预订" width="270">
-<img src="docs/screenshots/zh/day-by-day.png" alt="逐日行程里的一家酒店" width="270">
-<img src="docs/screenshots/zh/change.png" alt="被邮件改了时间的航班" width="270">
-<img src="docs/screenshots/zh/missing.png" alt="两城之间缺少交通的提示卡" width="270">
-<img src="docs/screenshots/zh/checklist.png" alt="值机、选座、截止时间清单" width="270">
-<img src="docs/screenshots/zh/weather.png" alt="按预报给出的穿衣建议" width="270">
-</p>
+<picture>
+<source media="(max-width: 767px)" srcset="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/zh/automatic-phone.png">
+<img src="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/zh/automatic.png" alt="从 Gmail 保存的预订、酒店详情、改了时间的航班、缺少的交通、准备清单和穿衣建议">
+</picture>
 
 **决定权仍在你手里。** 首页会显示新加了什么，一键就能撤销。你删掉的预订不会自己回来。取消邮件没写明是哪个预订时，应用不会取消任何预订，而是问你。想先看再存？在设置里关掉**新预订自动保存**，新找到的预订就会留在预览里，等你点**保存**。
 
@@ -56,11 +52,10 @@
 
 ## 旅途中
 
-<p>
-<img src="docs/screenshots/zh/today.png" alt="旅途中的「今天」页面" width="270">
-<img src="docs/screenshots/zh/ticket.png" alt="全屏显示的二维码门票" width="270">
-<img src="docs/screenshots/zh/driver.png" alt="放大显示的地址" width="270">
-</p>
+<picture>
+<source media="(max-width: 767px)" srcset="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/zh/on-the-trip-phone.png">
+<img src="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/zh/on-the-trip.png" alt="「今天」页面、全屏二维码门票、给司机看的大字地址">
+</picture>
 
 - 打开就是**今天**：现在在做什么、接下来是什么、今晚住哪里。
 - 车票、登机牌全屏显示，直接扫码，没有网络也能打开。
@@ -70,10 +65,10 @@
 
 ## 出发前
 
-<p>
-<img src="docs/screenshots/zh/guide.png" alt="游玩攻略" width="270">
-<img src="docs/screenshots/zh/pdf.png" alt="PDF 行程单的三页" width="544">
-</p>
+<picture>
+<source media="(max-width: 767px)" srcset="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/zh/before-the-trip-phone.png">
+<img src="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/zh/before-the-trip.png" alt="游玩攻略和 PDF 行程单">
+</picture>
 
 - **游玩攻略**：回答几个问题，得到按天安排的景点、餐厅和当地活动，自动避开已有的预订。用一句话就能调整，比如「第二天的晚餐换一家安静点的」。你的 Muse 提供地图组件时会显示每天的地图，否则可以在 Google 地图中查看当天路线。
 - **先计划，后预订**：从一个想法开始，得到草案和待预订清单；真实预订到了会自动替换草案。

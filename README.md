@@ -2,7 +2,7 @@
 
 **English** · [中文](README.zh.md)
 
-![Confirmation emails turn into a day-by-day trip in the app](docs/screenshots/en/cover.png)
+<img src="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/en/cover.png" alt="Confirmation emails turn into a day-by-day trip in the app">
 
 **Your trips, organized automatically from your Gmail.**
 
@@ -26,14 +26,10 @@ as your own private app. Connect Gmail, paste one message, and it is yours.
 | **Watches the weather** | Forecasts for every stop from 10 days before departure, with what to pack. |
 | **Keeps you posted** | A short daily message with the bookings it added and what is due. No message when there is nothing to say. |
 
-<p>
-<img src="docs/screenshots/en/home.png" alt="Home page with bookings saved from Gmail" width="270">
-<img src="docs/screenshots/en/day-by-day.png" alt="A hotel in the day-by-day itinerary" width="270">
-<img src="docs/screenshots/en/change.png" alt="A flight whose time was changed by email" width="270">
-<img src="docs/screenshots/en/missing.png" alt="A card for missing transport between two cities" width="270">
-<img src="docs/screenshots/en/checklist.png" alt="Checklist with check-in, seats and deadlines" width="270">
-<img src="docs/screenshots/en/weather.png" alt="What to wear according to the forecast" width="270">
-</p>
+<picture>
+<source media="(max-width: 767px)" srcset="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/en/automatic-phone.png">
+<img src="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/en/automatic.png" alt="Bookings saved from Gmail, a hotel with all its details, a changed flight, a missing connection, the checklist, and what to pack">
+</picture>
 
 **You stay in control.** The home page shows what was added, and one tap undoes
 it. A booking you delete does not come back by itself. When a cancellation
@@ -69,11 +65,10 @@ From then on it runs every day by itself.
 
 ## On the trip
 
-<p>
-<img src="docs/screenshots/en/today.png" alt="The Today page during a trip" width="270">
-<img src="docs/screenshots/en/ticket.png" alt="A ticket with its QR code full screen" width="270">
-<img src="docs/screenshots/en/driver.png" alt="An address in large type" width="270">
-</p>
+<picture>
+<source media="(max-width: 767px)" srcset="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/en/on-the-trip-phone.png">
+<img src="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/en/on-the-trip.png" alt="The Today page, a ticket with its QR code full screen, and an address in large type for the driver">
+</picture>
 
 - Opens on **Today**: what is now, what is next, and tonight's hotel.
 - Tickets and boarding passes full screen, ready for the scanner, also offline.
@@ -83,10 +78,10 @@ From then on it runs every day by itself.
 
 ## Before the trip
 
-<p>
-<img src="docs/screenshots/en/guide.png" alt="Travel guide with recommended places" width="270">
-<img src="docs/screenshots/en/pdf.png" alt="Three pages of the itinerary as a PDF" width="544">
-</p>
+<picture>
+<source media="(max-width: 767px)" srcset="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/en/before-the-trip-phone.png">
+<img src="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/en/before-the-trip.png" alt="The travel guide with recommended places, and the itinerary as a PDF">
+</picture>
 
 - **Travel guide:** answer a few questions and get a day-by-day plan with
   sights, restaurants and local events, fitted around your bookings. Change it
