@@ -2,7 +2,7 @@
 
 **English** · [中文](README.zh.md)
 
-![Confirmation emails turn into a day-by-day trip in the app](docs/images/en/hero.png)
+![Confirmation emails turn into a day-by-day trip in the app](docs/screenshots/en/cover.png)
 
 **Your trips, organized automatically from your Gmail.**
 
@@ -26,21 +26,14 @@ as your own private app. Connect Gmail, paste one message, and it is yours.
 | **Watches the weather** | Forecasts for every stop from 10 days before departure, with what to pack. |
 | **Keeps you posted** | A short daily message with the bookings it added and what is due. No message when there is nothing to say. |
 
-<table>
-<tr>
-<td width="33%" valign="top"><img src="docs/images/en/home.png" alt="Home page with bookings saved from Gmail"><br><b>Bookings come in by themselves</b><br>Found in Gmail, saved, and sorted into the right trip. One tap undoes it.</td>
-<td width="33%" valign="top"><img src="docs/images/en/day-by-day.png" alt="A hotel in the day-by-day itinerary"><br><b>Everything in one place</b><br>Times, address, booking number and phone, with directions one tap away.</td>
-<td width="33%" valign="top"><img src="docs/images/en/change.png" alt="A flight whose time was changed by email"><br><b>Changes show up on their own</b><br>The airline moves your flight, and the trip shows old → new.</td>
-</tr>
-</table>
-
-<table>
-<tr>
-<td width="33%" valign="top"><img src="docs/images/en/missing.png" alt="A card for missing transport between two cities"><br><b>You see what is missing</b><br>No way from Lisbon to Madrid yet? You hear about it before you travel.</td>
-<td width="33%" valign="top"><img src="docs/images/en/checklist.png" alt="Checklist with check-in, seats and deadlines"><br><b>The checklist writes itself</b><br>Check-in, seats, free-cancellation deadlines and deposits, with dates.</td>
-<td width="33%" valign="top"><img src="docs/images/en/weather.png" alt="What to wear according to the forecast"><br><b>You know what to pack</b><br>Clothes suggested from the forecast for the days and cities of your trip.</td>
-</tr>
-</table>
+<p>
+<img src="docs/screenshots/en/home.png" alt="Home page with bookings saved from Gmail" width="270">
+<img src="docs/screenshots/en/day-by-day.png" alt="A hotel in the day-by-day itinerary" width="270">
+<img src="docs/screenshots/en/change.png" alt="A flight whose time was changed by email" width="270">
+<img src="docs/screenshots/en/missing.png" alt="A card for missing transport between two cities" width="270">
+<img src="docs/screenshots/en/checklist.png" alt="Checklist with check-in, seats and deadlines" width="270">
+<img src="docs/screenshots/en/weather.png" alt="What to wear according to the forecast" width="270">
+</p>
 
 **You stay in control.** The home page shows what was added, and one tap undoes
 it. A booking you delete does not come back by itself. When a cancellation
@@ -76,13 +69,11 @@ From then on it runs every day by itself.
 
 ## On the trip
 
-<table>
-<tr>
-<td width="33%" valign="top"><img src="docs/images/en/today.png" alt="The Today page during a trip"><br><b>Opens on Today</b><br>What is next, where to be, and tonight's hotel.</td>
-<td width="33%" valign="top"><img src="docs/images/en/ticket.png" alt="A ticket with its QR code full screen"><br><b>Tickets ready to scan</b><br>Full screen, bright, and available offline.</td>
-<td width="33%" valign="top"><img src="docs/images/en/driver.png" alt="An address in large type"><br><b>Show the driver</b><br>The address in large type when words fail.</td>
-</tr>
-</table>
+<p>
+<img src="docs/screenshots/en/today.png" alt="The Today page during a trip" width="270">
+<img src="docs/screenshots/en/ticket.png" alt="A ticket with its QR code full screen" width="270">
+<img src="docs/screenshots/en/driver.png" alt="An address in large type" width="270">
+</p>
 
 - Opens on **Today**: what is now, what is next, and tonight's hotel.
 - Tickets and boarding passes full screen, ready for the scanner, also offline.
@@ -92,12 +83,10 @@ From then on it runs every day by itself.
 
 ## Before the trip
 
-<table>
-<tr>
-<td width="33%" valign="top"><img src="docs/images/en/guide.png" alt="Travel guide with recommended places"><br><b>A guide around your bookings</b><br>Sights, food and local events for every day.</td>
-<td valign="top"><img src="docs/images/en/pdf.png" alt="Three pages of the itinerary as a PDF"><br><b>The whole trip as a PDF</b><br>To print, or to send to the people you travel with.</td>
-</tr>
-</table>
+<p>
+<img src="docs/screenshots/en/guide.png" alt="Travel guide with recommended places" width="270">
+<img src="docs/screenshots/en/pdf.png" alt="Three pages of the itinerary as a PDF" width="544">
+</p>
 
 - **Travel guide:** answer a few questions and get a day-by-day plan with
   sights, restaurants and local events, fitted around your bookings. Change it
