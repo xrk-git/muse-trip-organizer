@@ -2,7 +2,26 @@
 import { defineAction, InferenceSchemaError, z, type ActionsModule, type Ctx } from "@hatch/space-sdk";
 import { privileged } from "@space/privileged";
 import { and, asc, desc, eq, inArray, isNull, notInArray } from "drizzle-orm";
+import { briefingLines, stageDue, type BriefingStage } from "./briefing";
 import { aliasDetailsOf, buildNewTripTitle, classifyScanItems, clusterRange, evidenceOfItem, isWritable, type BookingEvidence, type ClassifiedItem, type ScanItem } from "./classify";
+import {
+  buildCoverPrompt,
+  COVER_META_RE,
+  coverIllustrationPrompt,
+  coverProblem,
+  dropCover,
+  imageFacts,
+  mayTry,
+  noteTry,
+  readCover,
+  readSearch,
+  TRIPS_PER_SEARCH,
+  turnDown,
+  turnedDown,
+  writeCover,
+  writeSearch,
+  type CoverRequest,
+} from "./covers";
 import { addDays, datePartOf, daysBetweenYmd, fmtDate, hasValidDatePart, isValidYmd, normalizeDateTime, todayHome } from "./dates";
 import { legCities, stayCity } from "./derive";
 import {
@@ -26,7 +45,7 @@ import {
 import { buildPackingAdvice, prePackingAdvice, type PackItem } from "./packing";
 import { carryDismissals, dismissAuto, dismissDerivedTwins, syncDerived } from "./derived-sync";
 import { dateLabelFor, mergeAt, retimeLabel, shiftEnd } from "./labels";
-import { setMetaValue } from "./meta";
+import { deleteMeta, getMeta, parseJson, setMetaValue } from "./meta";
 import { isTimeZone, loadSettings, saveSettings } from "./settings";
 import { buildReminders, formatDigest, type AutoSaved } from "./reminders";
 import { buildGapRescanPrompt, buildScanPrompt, type KnownBooking } from "./scan-prompt";
@@ -52,6 +71,7 @@ import {
 } from "./scan-state";
 import * as schema from "./schema";
 import { LANGS, TEMP_UNITS, inEveryLang, locale, plural, temp, tr } from "./i18n";
+import { APP_VERSION, cleanNotes, isNewer, updateMessage, type Release } from "./version";
 
 // ---------- shared shapes ----------
 
@@ -168,8 +188,10 @@ const tripShape = z.object({
   startDate: z.string(),
   endDate: z.string(),
   summary: z.string(),
-  // A real photo from the trip's own guide, once it has one.
-  cover: z.object({ url: z.string(), name: z.string() }).nullable(),
+  // A photo of its destination or of a place in its own guide; an
+  // illustration only when no photo could be found.
+  cover: z.object({ url: z.string(), name: z.string(), illustration: z.boolean() }).nullable(),
+  coverSearching: z.boolean(),
   status: z.string(),
   origin: z.string(),
   destinations: z.array(z.string()),
@@ -734,7 +756,7 @@ async function fetchAndStoreWeather(ctx: Ctx, trip: WeatherTrip, segs: SegmentRo
         const extras: string[] = [];
         if (/snow|blizzard|flurr/i.test(s) && !/snow|blizzard|flurr/i.test(first)) extras.push(tr("snow", "有雪"));
         if (/rain|shower/i.test(s) && !/rain|shower/i.test(first)) extras.push(tr("rain", "有雨"));
-        return tr(`${first}${extras.length ? ` (forecast: ${extras.join(", ")})` : ""}`, `${first}。${extras.length ? `（预报${extras.join("、")}）` : ""}`);
+        return tr(`${first}${extras.length ? ` (forecast: ${extras.join(", ")})` : ""}`, `${first}${extras.length ? `（预报${extras.join("、")}）` : ""}`);
       };
       const forecast: ForecastDay[] = (c.forecast_days ?? []).map((d) => ({
         date: d.date ? d.date.slice(0, 10) : null,
@@ -977,10 +999,15 @@ const settingsShape = z.object({
   homeCity: z.string(),
   tempUnit: z.enum(TEMP_UNITS).nullable(),
   autoSave: z.boolean(),
+  autoPictures: z.boolean(),
 });
+
+// This app's version, and the newer one the last weekly look found.
+const appShape = z.object({ version: z.string(), latest: z.object({ version: z.string(), notes: z.array(z.string()) }).nullable() });
 
 const dashboardResponse = z.object({
   settings: settingsShape,
+  app: appShape,
   trips: z.array(tripShape),
   weather: weatherShape.nullable(),
   weathers: z.array(weatherShape),
@@ -1140,10 +1167,12 @@ async function purgeOrphanedTripData(ctx: Ctx): Promise<void> {
   const liveSet = new Set((await liveTrips).map((t) => t.id));
   const metaRows = await db.select().from(schema.meta);
   for (const m of metaRows) {
-    const match = m.key.match(/^(guide_adjust_preview_|guide_swap_|guide_gen_started_|guide_img_failed_|weather_status_|weather_last_fetch_at_)(\d+)$/);
+    const match = m.key.match(/^(guide_adjust_preview_|guide_swap_|guide_gen_started_|guide_img_failed_|weather_status_|weather_last_fetch_at_|trip_briefing_)(\d+)$/);
     if (match && !liveSet.has(Number(match[2]))) {
       await db.delete(schema.meta).where(eq(schema.meta.key, m.key));
     }
+    const picture = m.key.match(COVER_META_RE);
+    if (picture && !liveSet.has(Number(picture[1]))) await dropCover(ctx, Number(picture[1]));
   }
 }
 
@@ -1208,9 +1237,12 @@ function remindersFor(tripRows: TripRowT[], segRows: SegmentRow[], checkRows: Ch
   );
 }
 
-// A picture for each trip: a real photo of a place in its own guide —
-// a featured one if there is any, else the first of the trip.
-async function loadTripCovers(ctx: Ctx): Promise<Map<number, { url: string; name: string }>> {
+type TripCover = { url: string; name: string; illustration: boolean };
+
+// A picture for each trip, the first of these that there is: the photo found
+// for it (covers.ts), a real photo of a place in its own guide — a featured
+// one if there is any, else the first of the trip — or an illustration.
+async function loadTripCovers(ctx: Ctx): Promise<Map<number, TripCover>> {
   const db = ctx.db<typeof schema>();
   const stops = await db
     .select({ tripId: schema.guideStops.tripId, name: schema.guideStops.name, nameZh: schema.guideStops.nameZh, key: schema.guideStops.imageBlobKey, featured: schema.guideStops.isFeatured, kind: schema.guideStops.kind })
@@ -1223,15 +1255,112 @@ async function loadTripCovers(ctx: Ctx): Promise<Map<number, { url: string; name
     const chosen = best.get(s.tripId);
     if (!chosen || (s.featured && !chosen.featured)) best.set(s.tripId, s);
   }
-  const covers = new Map<number, { url: string; name: string }>();
-  for (const [tripId, s] of best) {
-    try {
-      covers.set(tripId, { url: await ctx.blobs.getUrl(s.key as string), name: tr(s.name, s.nameZh || s.name) });
-    } catch {
-      // The picture is gone: the trip simply has no cover.
+  const covers = new Map<number, TripCover>();
+  for (const { id } of await db.select({ id: schema.trips.id }).from(schema.trips)) {
+    const own = await readCover(ctx, id);
+    const ownPicture = own ? { key: own.key, name: own.name, nameZh: own.nameZh, illustration: own.source === "ai" } : null;
+    const stop = best.get(id);
+    const guidePicture = stop ? { key: stop.key as string, name: stop.name, nameZh: stop.nameZh, illustration: false } : null;
+    for (const c of ownPicture?.illustration ? [guidePicture, ownPicture] : [ownPicture, guidePicture]) {
+      if (!c) continue;
+      try {
+        covers.set(id, { url: await ctx.blobs.getUrl(c.key), name: tr(c.name, c.nameZh || c.name), illustration: c.illustration });
+        break;
+      } catch {
+        // That picture is gone: try the next, or do without.
+      }
     }
   }
   return covers;
+}
+
+/** The cities a trip goes to, for finding its picture: as shown in each
+ *  language, and how to ask for the first of them. */
+function coverCities(trip: TripRowT, segs: SegmentRow[]): { queries: string[]; name: string; nameZh: string } | null {
+  const places = inEveryLang(() => destinationsForTrip(trip, segs).filter((d) => !d.key.startsWith("depart-")));
+  const [en, zh] = places;
+  if (!en?.[0]) return null;
+  // "28013 Madrid, Spain" → "Madrid, Spain"
+  const place = (d: Destination): string => (d.query.replace(/\b[A-Z]?\d[\w-]*\s*/g, "").replace(/(?:,\s*)+/g, ", ").replace(/^[,\s]+|[,\s]+$/g, "") || d.label);
+  return { queries: [...new Set(en.map(place))].slice(0, 3), name: en[0].label, nameZh: zh?.[0]?.label ?? "" };
+}
+
+// Ask the agent for the pictures of some trips. Returns how many it was
+// asked for; 0 when there was nothing to ask or it could not start.
+async function startCoverSearch(ctx: Ctx, trips: TripRowT[], change: boolean): Promise<number> {
+  if (trips.length === 0 || (await readSearch(ctx))) return 0;
+  const segs = await ctx.db<typeof schema>().select().from(schema.segments);
+  const requests: CoverRequest[] = [];
+  for (const t of trips) {
+    const cities = coverCities(t, segs);
+    if (cities) requests.push({ tripId: t.id, cities: cities.queries, avoid: await turnedDown(ctx, t.id) });
+    if (requests.length === TRIPS_PER_SEARCH) break;
+  }
+  if (requests.length === 0) return 0;
+  const runId = `cover-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  await writeSearch(ctx, { runId, startedAt: Date.now(), tripIds: requests.map((q) => q.tripId), change });
+  try {
+    const result = await ctx.agent.spawnTask(buildCoverPrompt(runId, requests), { expectsAction: "saveTripCover", dedupeKey: runId, allowParallel: true });
+    if (!result.ok) throw new Error(result.error);
+  } catch {
+    await writeSearch(ctx, null);
+    return 0;
+  }
+  if (!change) for (const q of requests) await noteTry(ctx, q.tripId);
+  ctx.invalidateQueries();
+  return requests.length;
+}
+
+// Trips still ahead that have no picture, soonest first. One whose guide is
+// being written waits for the photos that brings.
+async function findMissingCovers(ctx: Ctx): Promise<number> {
+  const db = ctx.db<typeof schema>();
+  const covers = await loadTripCovers(ctx);
+  const today = todayHome();
+  const wanted: TripRowT[] = [];
+  for (const t of await db.select().from(schema.trips).orderBy(asc(schema.trips.startDate))) {
+    const cover = covers.get(t.id);
+    if (t.endDate < today || cover || !(await mayTry(ctx, t.id))) continue;
+    const guide = (await db.select().from(schema.guides).where(eq(schema.guides.tripId, t.id)))[0];
+    if (guide?.status === "generating" && !guideRunIsStale(guide, await readGuideRunStartedAt(ctx, t.id))) continue;
+    wanted.push(t);
+  }
+  return startCoverSearch(ctx, wanted, false);
+}
+
+// After trips were added. A picture is a nicety: nothing about it may get in
+// the way of saving bookings.
+async function findCoversForNewTrips(ctx: Ctx, createdTripIds: number[]): Promise<void> {
+  if (createdTripIds.length === 0) return;
+  try {
+    if ((await loadSettings(ctx)).autoPictures) await findMissingCovers(ctx);
+  } catch {
+    // The daily look finds them.
+  }
+}
+
+// What Muse has to say before a trip starts (briefing.ts), for the trips it
+// is due for. Told is remembered per trip.
+async function dueBriefings(ctx: Ctx, tripRows: TripRowT[], segRows: SegmentRow[], today: string): Promise<Array<{ tripId: number; lines: string[] }>> {
+  const db = ctx.db<typeof schema>();
+  const out: Array<{ tripId: number; lines: string[] }> = [];
+  for (const t of tripRows) {
+    const key = `trip_briefing_${t.id}`;
+    const told = parseJson<Partial<Record<BriefingStage, string>>>(await getMeta(ctx, key)) ?? {};
+    const stage = stageDue(t.startDate, today, told);
+    if (!stage) continue;
+    const mine = segRows.filter((s) => s.tripId === t.id);
+    if (!mine.some((s) => s.status !== "cancelled")) continue;
+    const snapshots = (await db.select().from(schema.weatherSnapshots).where(eq(schema.weatherSnapshots.tripId, t.id))).map(toSnapshot);
+    // The departure city's weather matters for one morning, not for packing.
+    const places = snapshots.filter((s) => !s.cityKey.startsWith("depart-"));
+    out.push({
+      tripId: t.id,
+      lines: briefingLines({ title: t.title, startDate: t.startDate, segments: mine, weather: places.map((s) => ({ city: s.cityLabel, days: s.tripDays })), packing: packingFor(places) }, today),
+    });
+    await setMetaValue(ctx, key, JSON.stringify({ ...told, [stage]: today }));
+  }
+  return out;
 }
 
 async function loadDashboard(ctx: Ctx) {
@@ -1263,6 +1392,7 @@ async function loadDashboard(ctx: Ctx) {
   const voucherMap = await loadVoucherViews(ctx);
   const notesByTrip = await loadNoteViews(ctx);
   const covers = await loadTripCovers(ctx);
+  const search = await readSearch(ctx);
   const expenseRows = await db.select().from(schema.tripExpenses).orderBy(asc(schema.tripExpenses.date), asc(schema.tripExpenses.id));
   const metaMap = new Map(metaRows.map((m) => [m.key, m.value]));
   const trips = tripRows.map((t) => {
@@ -1295,6 +1425,7 @@ async function loadDashboard(ctx: Ctx) {
       endDate: t.endDate,
       summary: t.summary,
       cover: covers.get(t.id) ?? null,
+      coverSearching: search?.tripIds.includes(t.id) === true,
       status: effectiveStatus,
       origin: t.origin ?? "",
       destinations: dests,
@@ -2264,6 +2395,8 @@ function guidePrefsPromptLines(p: GuidePrefsInput): string[] {
 }
 
 const okResponse = z.object({ ok: z.boolean() });
+/** With a sentence for the user, or for the agent that called. */
+const saidResponse = z.object({ ok: z.boolean(), message: z.string() });
 
 const dedupeReportResponse = z.object({
   ok: z.literal(true),
@@ -4014,6 +4147,8 @@ async function deleteTripCompletely(ctx: Ctx, tripId: number): Promise<{ title: 
   await db.delete(schema.meta).where(eq(schema.meta.key, guideAdjustMetaKey(tripId)));
   await db.delete(schema.meta).where(eq(schema.meta.key, `guide_swap_${tripId}`));
   await db.delete(schema.meta).where(eq(schema.meta.key, `guide_gen_started_${tripId}`));
+  await deleteMeta(ctx, `trip_briefing_${tripId}`);
+  await dropCover(ctx, tripId);
   await db.delete(schema.trips).where(eq(schema.trips.id, tripId));
   return { title: trip.title };
 }
@@ -4305,6 +4440,7 @@ async function savePreview(ctx: Ctx, preview: StoredPreview, keep: ReadonlySet<n
   await setMetaValue(ctx, "last_synced_at", nowIso);
   if (preview.summary) await setMetaValue(ctx, "sync_summary", preview.summary);
   await setMetaValue(ctx, "refresh_status", summaryText);
+  await findCoversForNewTrips(ctx, payload.createdTripIds);
   ctx.invalidateQueries();
   return { ok: true, ...tally(), batchId, message: summaryText };
 }
@@ -4342,6 +4478,83 @@ async function spawnScan(ctx: Ctx, prompt: string, runId: string): Promise<{ ok:
   }
 }
 
+async function fillGuideImages(ctx: Ctx, args: { tripId: number; limit: number }): Promise<{ filled: number; remaining: number; failed: number; message: string }> {
+  const db = ctx.db<typeof schema>();
+  const stopRows = (await db.select().from(schema.guideStops).where(eq(schema.guideStops.tripId, args.tripId))).sort((a, b) => a.sortOrder - b.sortOrder);
+  const missing = stopRows.filter((s) => !s.imageBlobKey);
+  // Stops whose illustration failed in the last 30 minutes go to the back
+  // of the queue, so a couple of always-failing stops never block the rest.
+  const failKey = `guide_img_failed_${args.tripId}`;
+  const failRows = await db.select().from(schema.meta).where(eq(schema.meta.key, failKey));
+  let recentFails: Record<string, number> = {};
+  try {
+    recentFails = failRows[0]?.value ? (JSON.parse(failRows[0].value) as Record<string, number>) : {};
+  } catch {
+    recentFails = {};
+  }
+  const now = Date.now();
+  const failedRecently = (id: number) => (recentFails[String(id)] ?? 0) > now - 30 * 60_000;
+  const queue = [...missing.filter((s) => !failedRecently(s.id)), ...missing.filter((s) => failedRecently(s.id))];
+  let filled = 0;
+  let failed = 0;
+  for (const stop of queue.slice(0, args.limit)) {
+    const ai = await generateGuideIllustration(ctx, stop.name, stop.kind, stop.locality);
+    if (ai) {
+      // Only fill a stop that is STILL imageless (a swap / replace / undo
+      // during the 30–40 s generation may have given it a real photo or
+      // removed it); otherwise the new blob is not needed.
+      const updated = await db
+        .update(schema.guideStops)
+        .set({ imageBlobKey: ai.key, imageContentType: ai.contentType, imageSource: "ai" })
+        .where(and(eq(schema.guideStops.id, stop.id), isNull(schema.guideStops.imageBlobKey)))
+        .returning({ id: schema.guideStops.id });
+      if (updated.length > 0) {
+        filled += 1;
+        delete recentFails[String(stop.id)];
+      } else {
+        await deleteBlobsQuietly(ctx, [ai.key]);
+      }
+    } else {
+      failed += 1;
+      recentFails[String(stop.id)] = now;
+    }
+  }
+  await setMetaValue(ctx, failKey, JSON.stringify(recentFails));
+  const remaining = missing.length - filled;
+  // Un-stick a DEAD regeneration only (no callback for 20+ minutes while
+  // old content exists). A live regeneration keeps 'generating' until its
+  // own saveGuide — flipping it early re-enabled “Write again” mid-run.
+  const guideRows = await db.select().from(schema.guides).where(eq(schema.guides.tripId, args.tripId));
+  const guide = guideRows[0];
+  if (guide && guide.status === "generating" && guideRunIsStale(guide, await readGuideRunStartedAt(ctx, args.tripId))) {
+    const dayRows = await db.select().from(schema.guideDays).where(eq(schema.guideDays.guideId, guide.id));
+    if (dayRows.length > 0) {
+      await db
+        .update(schema.guides)
+        .set({ status: "ready", generatedAt: guide.generatedAt ?? new Date() })
+        .where(eq(schema.guides.id, guide.id));
+    }
+  }
+  ctx.invalidateQueries();
+  return {
+    filled,
+    remaining,
+    failed,
+    message:
+      missing.length === 0
+        ? tr("All pictures are there.", "图片已完整。")
+        : filled > 0
+          ? tr(`${filled} picture${plural(filled)} added, ${remaining} to go.`, `已补充 ${filled} 张，剩余 ${remaining} 张。`)
+          : tr("The pictures could not be generated. Please try again in a moment.", "本批图片生成失败，请稍后重试。"),
+  };
+}
+
+// The newer version last heard of; null once the app has caught up with it.
+async function readRelease(ctx: Ctx): Promise<Release | null> {
+  const r = parseJson<Release>(await getMeta(ctx, "latest_release"));
+  return r && typeof r.version === "string" && r.notes && isNewer(r.version, APP_VERSION) ? r : null;
+}
+
 export const Actions = {
   getDashboard: defineAction({
     description: "Returns everything the home page shows: all trips with their items, checklists, weather and import status.",
@@ -4349,18 +4562,20 @@ export const Actions = {
     response: dashboardResponse,
     async handler(ctx): Promise<z.infer<typeof dashboardResponse>> {
       const settings = await loadSettings(ctx);
-      return { settings, ...(await loadDashboard(ctx)) };
+      const release = await readRelease(ctx);
+      return { settings, app: { version: APP_VERSION, latest: release ? { version: release.version, notes: cleanNotes(release.notes[settings.lang]) } : null }, ...(await loadDashboard(ctx)) };
     },
   }),
 
   saveSettings: defineAction({
-    description: "Saves the owner's settings: app language (en / zh), home time zone (IANA name), home city, temperature unit (F / C), and autoSave: whether bookings found in the mailbox are saved without asking (true) or wait in a preview to be confirmed (false). Only the fields given change.",
+    description: "Saves the owner's settings: app language (en / zh), home time zone (IANA name), home city, temperature unit (F / C), autoSave: whether bookings found in the mailbox are saved without asking (true) or wait in a preview to be confirmed (false), and autoPictures: whether trips without a picture get one looked for. Only the fields given change.",
     request: z.object({
       lang: z.enum(LANGS).optional(),
       homeZone: z.string().min(1).max(60).optional(),
       homeCity: z.string().max(60).optional(),
       tempUnit: z.enum(TEMP_UNITS).optional(),
       autoSave: z.boolean().optional(),
+      autoPictures: z.boolean().optional(),
     }),
     response: z.object({ ok: z.boolean(), message: z.string(), settings: settingsShape }),
     async handler(ctx, args) {
@@ -4913,6 +5128,8 @@ export const Actions = {
         await db.delete(schema.meta).where(eq(schema.meta.key, guideAdjustMetaKey(tid)));
         await db.delete(schema.meta).where(eq(schema.meta.key, `guide_swap_${tid}`));
         await db.delete(schema.meta).where(eq(schema.meta.key, `guide_gen_started_${tid}`));
+        await deleteMeta(ctx, `trip_briefing_${tid}`);
+        await dropCover(ctx, tid);
         await db.delete(schema.checklistItems).where(eq(schema.checklistItems.tripId, tid));
         await db.delete(schema.weatherSnapshots).where(eq(schema.weatherSnapshots.tripId, tid));
         await db.delete(schema.trips).where(eq(schema.trips.id, tid));
@@ -5004,6 +5221,7 @@ export const Actions = {
         "refresh_status",
         tr(`Last import: ${payload.counts.added} item${plural(payload.counts.added)} added · ${payload.counts.filled} filled in · ${payload.counts.skipped} skipped${payload.createdTripIds.length ? ` · ${payload.createdTripIds.length} trip${plural(payload.createdTripIds.length)} created` : ""}`, `上次导入：新增 ${payload.counts.added} 个行程段 · 补充缺失 ${payload.counts.filled} 个 · 跳过 ${payload.counts.skipped} 个${payload.createdTripIds.length ? ` · 新建 ${payload.createdTripIds.length} 个行程` : ""}`),
       );
+      await findCoversForNewTrips(ctx, payload.createdTripIds);
       ctx.invalidateQueries();
       return {
         added: addedTotal,
@@ -5455,7 +5673,7 @@ export const Actions = {
   // be confirmed, and a mailbox scan that has stopped working. Meant for a
   // daily scheduled job that posts `message` to chat when `hasContent`.
   dailyReminderDigest: defineAction({
-    description: "Builds today's reminder digest (things due, bookings still to make, changed bookings, bookings saved automatically, scan results waiting to be confirmed) for a daily scheduled task to post.",
+    description: "For a daily scheduled task that posts the returned message to the user: what is due today or soon, changed bookings, bookings saved automatically and, with 3 days and 1 day to go, everything to know before a trip: first departure, documents to bring, weather, what to wear, what is not booked yet.",
     request: z.object({}),
     response: z.object({ ok: z.boolean(), hasContent: z.boolean(), count: z.number(), message: z.string() }),
     async handler(ctx) {
@@ -5485,7 +5703,12 @@ export const Actions = {
           autoSaved.push({ title: sg.title, date: sg.startAt.slice(0, 10), tripTitle: tripRows.find((t) => t.id === sg.tripId)?.title ?? "" });
         }
       }
-      const digest = formatDigest(remindersFor(tripRows, segRows, checkRows, today), today, { pendingScanItems, scanProblem: health.problem, autoSaved });
+      const digest = formatDigest(remindersFor(tripRows, segRows, checkRows, today), today, {
+        pendingScanItems,
+        scanProblem: health.problem,
+        autoSaved,
+        briefings: await dueBriefings(ctx, tripRows, segRows, today),
+      });
       return { ok: true, hasContent: digest.hasContent, count: digest.count, message: digest.message };
     },
   }),
@@ -5855,6 +6078,7 @@ ${text}`) : tr("[TEXT PASTED BY THE USER] (none; the user only uploaded images, 
           payload,
         );
       }
+      await findCoversForNewTrips(ctx, payload.createdTripIds);
       ctx.invalidateQueries();
       const skippedCount = payload.counts.skipped;
       return {
@@ -7606,74 +7830,135 @@ ${text}`) : tr("[TEXT ADDED BY THE USER] (none; the user only uploaded images, p
     response: z.object({ filled: z.number(), remaining: z.number(), failed: z.number(), message: z.string() }),
     async handler(ctx, args) {
       await loadSettings(ctx);
+      return fillGuideImages(ctx, args);
+    },
+  }),
+
+  // ---------- trip pictures ----------
+  refreshTripPictures: defineAction({
+    description: "For a daily scheduled task: starts looking for a cover photo for upcoming trips that have none, and adds a few missing pictures to an upcoming trip's guide. Does nothing when every trip has its pictures or the autoPictures setting is off.",
+    request: z.object({}),
+    response: z.object({ ok: z.boolean(), searching: z.number(), guidePictures: z.number(), message: z.string() }),
+    async handler(ctx) {
+      const settings = await loadSettings(ctx);
+      if (!settings.autoPictures) return { ok: true, searching: 0, guidePictures: 0, message: tr("Finding pictures is switched off in Settings.", "设置里已关闭自动配图。") };
+      const searching = await findMissingCovers(ctx);
       const db = ctx.db<typeof schema>();
-      const stopRows = (await db.select().from(schema.guideStops).where(eq(schema.guideStops.tripId, args.tripId))).sort((a, b) => a.sortOrder - b.sortOrder);
-      const missing = stopRows.filter((s) => !s.imageBlobKey);
-      // Stops whose illustration failed in the last 30 minutes go to the back
-      // of the queue, so a couple of always-failing stops never block the rest.
-      const failKey = `guide_img_failed_${args.tripId}`;
-      const failRows = await db.select().from(schema.meta).where(eq(schema.meta.key, failKey));
-      let recentFails: Record<string, number> = {};
-      try {
-        recentFails = failRows[0]?.value ? (JSON.parse(failRows[0].value) as Record<string, number>) : {};
-      } catch {
-        recentFails = {};
+      const today = todayHome();
+      let guidePictures = 0;
+      for (const t of await db.select().from(schema.trips).orderBy(asc(schema.trips.startDate))) {
+        if (t.endDate < today) continue;
+        const guide = (await db.select().from(schema.guides).where(eq(schema.guides.tripId, t.id)))[0];
+        const bare = await db.select({ id: schema.guideStops.id }).from(schema.guideStops).where(and(eq(schema.guideStops.tripId, t.id), isNull(schema.guideStops.imageBlobKey)));
+        if (guide?.status !== "ready" || bare.length === 0) continue;
+        // One picture takes half a minute and a call may last two.
+        guidePictures = (await fillGuideImages(ctx, { tripId: t.id, limit: 2 })).filled;
+        break;
       }
-      const now = Date.now();
-      const failedRecently = (id: number) => (recentFails[String(id)] ?? 0) > now - 30 * 60_000;
-      const queue = [...missing.filter((s) => !failedRecently(s.id)), ...missing.filter((s) => failedRecently(s.id))];
-      let filled = 0;
-      let failed = 0;
-      for (const stop of queue.slice(0, args.limit)) {
-        const ai = await generateGuideIllustration(ctx, stop.name, stop.kind, stop.locality);
-        if (ai) {
-          // Only fill a stop that is STILL imageless (a swap / replace / undo
-          // during the 30–40 s generation may have given it a real photo or
-          // removed it); otherwise the new blob is not needed.
-          const updated = await db
-            .update(schema.guideStops)
-            .set({ imageBlobKey: ai.key, imageContentType: ai.contentType, imageSource: "ai" })
-            .where(and(eq(schema.guideStops.id, stop.id), isNull(schema.guideStops.imageBlobKey)))
-            .returning({ id: schema.guideStops.id });
-          if (updated.length > 0) {
-            filled += 1;
-            delete recentFails[String(stop.id)];
-          } else {
-            await deleteBlobsQuietly(ctx, [ai.key]);
-          }
-        } else {
-          failed += 1;
-          recentFails[String(stop.id)] = now;
-        }
-      }
-      await setMetaValue(ctx, failKey, JSON.stringify(recentFails));
-      const remaining = missing.length - filled;
-      // Un-stick a DEAD regeneration only (no callback for 20+ minutes while
-      // old content exists). A live regeneration keeps 'generating' until its
-      // own saveGuide — flipping it early re-enabled “Write again” mid-run.
-      const guideRows = await db.select().from(schema.guides).where(eq(schema.guides.tripId, args.tripId));
-      const guide = guideRows[0];
-      if (guide && guide.status === "generating" && guideRunIsStale(guide, await readGuideRunStartedAt(ctx, args.tripId))) {
-        const dayRows = await db.select().from(schema.guideDays).where(eq(schema.guideDays.guideId, guide.id));
-        if (dayRows.length > 0) {
-          await db
-            .update(schema.guides)
-            .set({ status: "ready", generatedAt: guide.generatedAt ?? new Date() })
-            .where(eq(schema.guides.id, guide.id));
-        }
-      }
-      ctx.invalidateQueries();
       return {
-        filled,
-        remaining,
-        failed,
-        message:
-          missing.length === 0
-            ? tr("All pictures are there.", "图片已完整。")
-            : filled > 0
-              ? tr(`${filled} picture${plural(filled)} added, ${remaining} to go.`, `已补充 ${filled} 张，剩余 ${remaining} 张。`)
-              : tr("The pictures could not be generated. Please try again in a moment.", "本批图片生成失败，请稍后重试。"),
+        ok: true,
+        searching,
+        guidePictures,
+        message: searching + guidePictures === 0 ? tr("Every trip has its pictures.", "每趟行程都有图片了。") : tr(`Looking for ${searching} cover photo${plural(searching)}; ${guidePictures} guide picture${plural(guidePictures)} added.`, `正在为 ${searching} 趟行程找封面；攻略补了 ${guidePictures} 张图。`),
       };
+    },
+  }),
+
+  changeTripCover: defineAction({
+    description: "Looks for a different cover photo for one trip. The current picture stays until a new one is found.",
+    request: z.object({ tripId: z.number() }),
+    response: saidResponse,
+    async handler(ctx, args): Promise<z.infer<typeof saidResponse>> {
+      await loadSettings(ctx);
+      const trip = (await ctx.db<typeof schema>().select().from(schema.trips).where(eq(schema.trips.id, args.tripId)))[0];
+      if (!trip) return { ok: false, message: tr("This trip was not found. Please refresh the page and try again.", "未找到这个行程，请刷新页面后重试。") };
+      if (await readSearch(ctx)) return { ok: false, message: tr("Pictures are being looked for already. Please try again in a few minutes.", "正在找图片，请过几分钟再试。") };
+      if (!coverCities(trip, await ctx.db<typeof schema>().select().from(schema.segments))) return { ok: false, message: tr("This trip has no destination yet, so there is nothing to look for.", "这趟行程还没有目的地，暂时没法找图片。") };
+      const shown = (await loadTripCovers(ctx)).get(trip.id);
+      if (shown && !shown.illustration) await turnDown(ctx, trip.id, shown.name);
+      const started = await startCoverSearch(ctx, [trip], true);
+      return started > 0 ? { ok: true, message: tr("Looking for another picture. It will appear in a few minutes.", "正在找新的图片，几分钟后会自动换上。") } : { ok: false, message: tr("The search could not start. Please try again in a moment.", "检索未能启动，请稍后重试。") };
+    },
+  }),
+
+  saveTripCover: defineAction({
+    description: "Stores the cover photo found for a trip (internal callback of the picture search). With imageBase64 null the app draws an illustration instead.",
+    request: z.object({
+      runId: z.string(),
+      tripId: z.number(),
+      name: z.string().max(200).default(""),
+      nameZh: z.string().max(200).default(""),
+      imageBase64: z.string().nullable().default(null),
+    }),
+    response: saidResponse,
+    async handler(ctx, args): Promise<z.infer<typeof saidResponse>> {
+      await loadSettings(ctx);
+      const db = ctx.db<typeof schema>();
+      const search = await readSearch(ctx);
+      if (!search || search.runId !== args.runId || !search.tripIds.includes(args.tripId)) return { ok: false, message: tr("This search is over; nothing was saved. Stop here.", "这次检索已结束，未保存。请停止。") };
+      const done = async (): Promise<void> => {
+        const now = await readSearch(ctx);
+        if (now?.runId === args.runId) await writeSearch(ctx, { ...now, tripIds: now.tripIds.filter((id) => id !== args.tripId) });
+        ctx.invalidateQueries();
+      };
+      const trip = (await db.select().from(schema.trips).where(eq(schema.trips.id, args.tripId)))[0];
+      if (!trip) {
+        await done();
+        return { ok: true, message: tr("The trip was deleted; nothing to save.", "行程已删除，无需保存。") };
+      }
+      if (args.imageBase64) {
+        let bytes = new Uint8Array();
+        try {
+          bytes = new Uint8Array(decodeBase64(args.imageBase64));
+        } catch {
+          // Reported below as unreadable.
+        }
+        const facts = imageFacts(bytes);
+        const problem = coverProblem(bytes, facts);
+        if (problem || !facts) return { ok: false, message: problem ?? "" };
+        const name = args.name.trim();
+        if (!name) return { ok: false, message: tr("Say which place the photo shows, in name.", "请在 name 里写明照片拍的是哪个地点。") };
+        const key = `cover/trip-${trip.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${facts.mime.slice(6).replace("jpeg", "jpg")}`;
+        await ctx.blobs.put(key, bytes, { contentType: facts.mime });
+        await writeCover(ctx, trip.id, { key, contentType: facts.mime, name, nameZh: args.nameZh.trim(), source: "real" });
+        await done();
+        return { ok: true, message: tr("Saved.", "已保存。") };
+      }
+      // No photo. Whoever asked for another picture keeps the one they have.
+      const cities = coverCities(trip, await db.select().from(schema.segments));
+      if (cities && !(await loadTripCovers(ctx)).has(trip.id)) {
+        const drawn = await ctx.tool.generate_media(coverIllustrationPrompt(cities.name), { orientation: "landscape" }).catch(() => null);
+        if (drawn?.blobKey) {
+          await writeCover(ctx, trip.id, { key: drawn.blobKey, contentType: drawn.contentType || "image/jpeg", name: cities.name, nameZh: cities.nameZh, source: "ai" });
+          await done();
+          return { ok: true, message: tr("An illustration was drawn instead.", "已改用插画。") };
+        }
+      }
+      await done();
+      return { ok: true, message: tr("Noted; the trip stays as it is.", "已记录，行程保持原样。") };
+    },
+  }),
+
+  // ---------- new versions ----------
+  reportLatestVersion: defineAction({
+    description: "For a weekly scheduled task: takes the contents of version.json from the app's public repository and says whether to tell the user about a new version. Post the returned message when hasContent is true. Never updates anything.",
+    request: z.object({
+      version: z.string().max(20),
+      notes: z.object({ en: z.array(z.string().max(600)).max(20).default([]), zh: z.array(z.string().max(600)).max(20).default([]) }).default({ en: [], zh: [] }),
+    }),
+    response: z.object({ hasContent: z.boolean(), current: z.string(), message: z.string() }),
+    async handler(ctx, args) {
+      await loadSettings(ctx);
+      if (!isNewer(args.version, APP_VERSION)) return { hasContent: false, current: APP_VERSION, message: "" };
+      const release: Release = { version: args.version, notes: args.notes };
+      const before = parseJson<Release & { toldOn?: string }>(await getMeta(ctx, "latest_release"));
+      const today = todayHome();
+      // Once per version — or again the same day, when the first may not
+      // have reached the user. Settings keeps showing it.
+      const told = before?.version === args.version && before.toldOn != null && before.toldOn !== today;
+      await setMetaValue(ctx, "latest_release", JSON.stringify({ ...release, toldOn: told ? before?.toldOn : today }));
+      ctx.invalidateQueries();
+      return told ? { hasContent: false, current: APP_VERSION, message: "" } : { hasContent: true, current: APP_VERSION, message: updateMessage(release) };
     },
   }),
 

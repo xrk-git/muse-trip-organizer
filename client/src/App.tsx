@@ -3996,12 +3996,36 @@ function DeleteTripDialog({ trip, onClose, onDeleted }: { trip: Trip; onClose: (
   );
 }
 
-// Cover photo of a trip: a real photo of a place in its own guide, once it
-// has one (the server picks it). A trip without one keeps the typographic
-// cover rather than showing a picture of somewhere it is not going.
+// Cover picture of a trip: a photo of its destination or of a place in its
+// guide, found by the server; an illustration says that it is one. A trip
+// without either keeps the typographic cover rather than showing a picture
+// of somewhere it is not going.
 type Cover = NonNullable<Trip["cover"]>;
 // Copies saved offline by an earlier version have no cover field.
 const tripCover = (trip: Trip): Cover | null => trip.cover ?? null;
+const coverCaption = (cover: Cover): string => (cover.illustration ? tr(`${cover.name} · illustration`, `${cover.name} · 插画`) : cover.name);
+
+function TripPicture({ trip, cover }: { trip: Trip; cover: Cover | null }) {
+  const change = useMutation({ mutationFn: () => api.changeTripCover({ tripId: trip.id }) });
+  const searching = trip.coverSearching === true;
+  if (!cover && !searching) return null;
+  const said = searching ? (cover ? tr("Looking for another picture…", "正在找新的图片…") : tr("Looking for a picture of your destination…", "正在为目的地找图片…")) : change.isError ? tr("That did not work. Please try again in a moment.", "操作失败，请稍后重试。") : change.data && !change.data.ok ? change.data.message : "";
+  return (
+    <figure className="mt-4">
+      {cover && <img src={cover.url} alt={cover.name} className="h-52 w-full rounded-[var(--radius)] object-cover sm:h-64" />}
+      <figcaption className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 text-[11px]" style={{ color: "var(--dim)" }}>
+        <span className="min-w-0">{cover ? coverCaption(cover) : ""}</span>
+        {said ? (
+          <span role="status">{said}</span>
+        ) : (
+          <button type="button" className="inline-flex min-h-[28px] items-center font-semibold" style={{ color: "var(--accent)" }} disabled={change.isPending} onClick={() => change.mutate()}>
+            {tr("Change picture", "换一张")}
+          </button>
+        )}
+      </figcaption>
+    </figure>
+  );
+}
 
 /** A recommendation's name: the official one, with the Chinese name first in the Chinese app. */
 function stopName(stop: { name: string; nameZh: string }): string {
@@ -4063,7 +4087,7 @@ function TripCard({ trip, today, onOpen, onRequestDelete, index = 0, featured = 
               <span>{trip.startDate} – {trip.endDate}</span>
               {keyFigure && <span className="font-semibold" style={{ color: "#f8f2e3" }}>{keyFigure}</span>}
             </span>
-            <span className="mt-1 block text-[11px]" style={{ color: "rgb(248 242 227 / 0.66)" }}>{cover.name}</span>
+            <span className="mt-1 block text-[11px]" style={{ color: "rgb(248 242 227 / 0.66)" }}>{coverCaption(cover)}</span>
           </figcaption>
         </figure>
       ) : featured ? (
@@ -6010,12 +6034,7 @@ function TripDetail({
           {(trip as any).origin && <span className="text-xs" style={{ color: "var(--dim)" }}>{tr(`from ${(trip as any).origin}`, `${(trip as any).origin} 出发`)}</span>}
         </p>
 
-        {status.kind !== "ongoing" && cover && (
-          <figure className="mt-4">
-            <img src={cover.url} alt={cover.name} className="h-52 w-full rounded-[var(--radius)] object-cover sm:h-64" />
-            <figcaption className="mt-1.5 text-[11px]" style={{ color: "var(--dim)" }}>{cover.name}</figcaption>
-          </figure>
-        )}
+        {status.kind !== "ongoing" && <TripPicture trip={trip} cover={cover} />}
 
         <div className="mt-4 rounded-[var(--radius)] px-5 py-4" style={{ background: "var(--hero-bg)", color: "var(--hero-fg)", borderTop: "3px solid var(--gold)" }}>
           <div className="flex items-start gap-3">
@@ -7811,7 +7830,7 @@ export function App() {
                 <NewTripChooser trips={trips} onImported={handleImported} />
               </div>
             )}
-            {settings && <div className="mx-auto mt-8 max-w-md"><SettingsPanel settings={settings} /></div>}
+            {settings && <div className="mx-auto mt-8 max-w-md"><SettingsPanel settings={settings} app={dash.data?.app} /></div>}
           </div>
         )}
 
@@ -7937,7 +7956,7 @@ export function App() {
                   <button type="button" aria-label={tr("Settings", "设置")} aria-expanded={showSettings} onClick={() => setShowSettings((v) => !v)} className="inline-flex h-8 items-center gap-1 rounded-lg border px-3 text-[13px] font-medium" style={{ borderColor: "var(--border)", color: "var(--text)", background: "var(--surface)" }}>
                     {tr("Settings · Language", "设置 · Language")}
                   </button>
-                  {showSettings && <SettingsPanel settings={settings} />}
+                  {showSettings && <SettingsPanel settings={settings} app={dash.data.app} />}
                 </div>
               )}
             </section>

@@ -1,0 +1,16 @@
+{
+  "version": "1.1.0",
+  "date": "2026-12-30",
+  "notes": {
+    "en": [
+      "Every trip gets a cover photo of its destination.",
+      "Before you leave, Muse tells you which documents to bring, what the weather will be, what to wear and what is not booked yet.",
+      "Muse tells you when there is a new version."
+    ],
+    "zh": [
+      "每趟旅行都会配上目的地的封面照片。",
+      "出发前，Muse 会提醒你带什么证件、天气如何、穿什么，以及还有什么没订。",
+      "有新版本时，Muse 会告诉你。"
+    ]
+  }
+}

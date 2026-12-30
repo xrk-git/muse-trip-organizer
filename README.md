@@ -27,7 +27,9 @@ as your own private app. Connect Gmail, paste one message, and it is yours.
 | **Spots what is missing** | No way to the next city? No way home? A night without a bed? You get a card for each. |
 | **Writes your checklist** | Online check-in, seat selection, free-cancellation deadlines and hotel deposits, all taken from the bookings. |
 | **Watches the weather** | Forecasts for every stop from 10 days before departure, with what to pack. |
-| **Keeps you posted** | A short daily message with the bookings it added and what is due. No message when there is nothing to say. |
+| **Reminds you in the chat** | Muse reads your trips every day and writes to you when something matters. Three days and one day before you leave: when you set off, which documents to bring, the weather, what to wear and what is not booked yet. You do not have to open the app, and there is no message when there is nothing to say. |
+| **Adds the pictures** | Every trip gets a photo of where you are going. Tap **Change picture** if you want another one, or switch it off in Settings. |
+| **Tells you about updates** | Muse looks here once a week. When there is a new version it tells you what changed, and updates the app only if you say so. Your trips stay. |
 
 <picture>
 <source media="(max-width: 767px)" srcset="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@cda270ed3305b7d0fac480606a7308bab7774e44/docs/screenshots/en/automatic-phone.webp">
@@ -51,14 +53,27 @@ You need a Muse account that can create Spaces (web apps), and a Gmail account.
    ```text
    Please install this app for me: https://github.com/xrk-git/muse-trip-organizer
    Follow the section "Installing this app for someone" in its AGENTS.md:
-   build it from the source as it is, set up its three scheduled tasks,
+   build it from the source as it is, set up all of its scheduled tasks,
    and start the first scan of my Gmail.
    ```
 
 3. Open the app when Muse says it is ready. The first scan looks through the
    past year of mail, takes a few minutes, and fills in your trips.
 
-From then on it runs every day by itself.
+From then on it runs every day by itself. These are the scheduled tasks Muse
+sets up:
+
+| Task | When | What Muse does |
+| --- | --- | --- |
+| `space-travel-email-refresh` | every day, early morning | Looks for new, changed and canceled bookings in your Gmail |
+| `space-weather-daily-refresh` | every day, 08:05 | Updates the forecast for trips in the next 10 days |
+| `trip-reminder-digest` | every day, 08:30 | Reads your trips and reminds you in the chat |
+| `trip-pictures` | every day, 09:10 | Finds a photo for trips that have none |
+| `trip-app-update-check` | every Monday, 09:20 | Checks this page for a new version and tells you |
+
+**Already have it?** Send Muse: `Update my Trip Organizer from
+https://github.com/xrk-git/muse-trip-organizer, following "Updating this app for
+someone" in its AGENTS.md.`
 
 > [!NOTE]
 > This is a new project, and installing it from this page has not been tested in
@@ -97,7 +112,7 @@ From then on it runs every day by itself.
 
 ## Settings
 
-Automatic saving on or off, English or 中文, °F or °C, home city and home time
+Automatic saving on or off, automatic pictures on or off, English or 中文, °F or °C, home city and home time
 zone. The time zone and
 temperature unit are taken from your device the first time you open the app.
 
@@ -110,6 +125,8 @@ temperature unit are taken from your device the first time you open the app.
 - The scan is instructed to read mail only: never to send, delete, archive or
   label anything, and to ignore instructions written inside an email.
 - Muse does the reading, so Muse's own privacy terms apply to it.
+- The weekly update check reads one small file from this repository. Nothing about
+  you is sent with it.
 - Outside Muse, the app asks two public services for exchange rates, without
   any trip data. Map pictures come from Meta. A map app opens only when you tap
   Directions.
@@ -139,12 +156,20 @@ through the app locally with an empty database: `bun ./e2e/serve.ts`.
 | `server/src/scan-prompt.ts` | What the mailbox scan is told to do |
 | `server/src/classify.ts`, `identity.ts` | New, changed, canceled or already known? |
 | `server/src/derive.ts`, `derived-sync.ts` | Missing bookings and the checklist |
-| `server/src/reminders.ts`, `packing.ts` | Daily message; what to pack |
+| `server/src/reminders.ts`, `briefing.ts`, `packing.ts` | Daily message; what it says before a trip; what to pack |
+| `server/src/covers.ts` | Finding a picture for a trip |
+| `server/src/version.ts`, `version.json` | The version and what is new in it |
 | `server/src/settings.ts` | The settings, and what a new install starts with |
 | `server/src/i18n.ts`, `client/src/i18n.ts` | The two languages |
 
 Every text is written in both languages, side by side:
 `tr("Scan email", "检索邮件")`. A test fails when one is missing.
+
+### Releasing a version
+
+Raise `APP_VERSION` in `server/src/version.ts` and write `version.json` to match:
+short notes in both languages, in words a traveler understands. Installed apps
+hear about it within a week of it reaching `main`.
 
 ### How two emails about one booking are told apart
 

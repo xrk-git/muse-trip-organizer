@@ -102,7 +102,7 @@ try {
     const settings = page.getByRole("region", { name: "Settings" });
     await settings.getByRole("combobox", { name: "Home time zone" }).waitFor();
     for (let i = 0; i < 50 && !(harness.meta("settings") ?? "").includes("New_York"); i += 1) await page.waitForTimeout(50);
-    assert.deepEqual(JSON.parse(harness.meta("settings") ?? "{}"), { lang: "en", homeZone: "America/New_York", homeCity: "", tempUnit: "F", autoSave: true });
+    assert.deepEqual(JSON.parse(harness.meta("settings") ?? "{}"), { lang: "en", homeZone: "America/New_York", homeCity: "", tempUnit: "F", autoSave: true, autoPictures: true });
     await page.getByRole("button", { name: "New trip" }).click();
     await expectEnglish(page, "empty home with the new-trip forms");
     await screenshot(page, "en-first-use", { fullPage: true });
@@ -247,6 +247,45 @@ try {
     await page.getByRole("img", { name: "Lisbon Market" }).first().waitFor();
     await expectEnglish(page, "home with cover and highlights");
     await screenshot(page, "en-home-cover", { fullPage: true });
+    expectNoErrors(errors);
+  });
+
+  await check("another picture for the trip, the switch for it, and a new version in Settings", async () => {
+    const tripId = (await harness.call("getDashboard", {})).trips[0]!.id;
+    await page.getByRole("button", { name: /^View details/ }).first().click();
+    // The search the scan started when it saved the trip is still out: it
+    // comes back without a photo, and the picture there is stays.
+    const latest = () => harness.spawned.filter((t) => t.opts.expectsAction === "saveTripCover").at(-1);
+    const runOf = (message = "") => message.match(/runId="([^"]+)"/)?.[1] ?? "";
+    await page.getByText("Looking for another picture…").waitFor();
+    assert.equal((await harness.call("saveTripCover", { runId: runOf(latest()?.message), tripId, imageBase64: null })).ok, true);
+    await page.getByRole("button", { name: "Change picture" }).click();
+    await page.getByText("Looking for another picture…").waitFor();
+    const task = latest();
+    assert.equal(task?.opts.expectsAction, "saveTripCover");
+    assert.match(task?.message ?? "", /do not use a photo of "Lisbon Market"/);
+    const runId = runOf(task?.message);
+    const saved = await harness.call("saveTripCover", { runId, tripId, name: "Castle Hill", imageBase64: readFileSync(new URL("./fixtures/cover.jpg", import.meta.url)).toString("base64") });
+    assert.equal(saved.ok, true, saved.message);
+    await page.getByRole("img", { name: "Castle Hill" }).first().waitFor();
+    await page.getByRole("button", { name: "Change picture" }).waitFor();
+    await expectEnglish(page, "trip with its new picture");
+    await screenshot(page, "en-trip-picture");
+    await back.click();
+    await page.getByRole("img", { name: "Castle Hill" }).first().waitFor();
+
+    await harness.call("reportLatestVersion", { version: "99.0.0", notes: { en: ["Better maps."], zh: ["地图更好用。"] } });
+    if (!(await page.getByRole("region", { name: "Settings" }).isVisible())) await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByText("Version 99.0.0 is available").waitFor();
+    await page.getByText("Better maps.").waitFor();
+    const pictures = page.getByRole("switch", { name: "Find a picture for every trip" });
+    assert.equal(await pictures.getAttribute("aria-checked"), "true");
+    await pictures.click();
+    await page.getByRole("switch", { name: "Find a picture for every trip", checked: false }).waitFor();
+    assert.equal((await harness.call("getDashboard", {})).settings.autoPictures, false);
+    await expectEnglish(page, "settings with a new version");
+    await page.getByRole("region", { name: "Settings" }).scrollIntoViewIfNeeded();
+    await screenshot(page, "en-settings-version", { fullPage: true });
     expectNoErrors(errors);
   });
 

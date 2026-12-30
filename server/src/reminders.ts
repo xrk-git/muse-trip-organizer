@@ -175,6 +175,9 @@ const groupTitles = (): Array<[ReminderUrgency, string]> => [
   ["soon", tr(`Within ${SOON_DAYS} days`, `${SOON_DAYS} 天内`)],
 ];
 
+/** What a pre-trip briefing already covers. */
+const IN_BRIEFING: ReadonlySet<ReminderKind> = new Set(["departure", "weather", "gap", "plan"]);
+
 /** A booking a scan put into a trip without asking. */
 export type AutoSaved = { title: string; date: string; tripTitle: string };
 /** How many of them the digest names; a first scan can bring in dozens. */
@@ -185,12 +188,21 @@ const AUTO_SAVED_SHOWN = 8;
 export function formatDigest(
   reminders: Reminder[],
   today: string,
-  extras: { pendingScanItems: number; scanProblem: string | null; autoSaved?: AutoSaved[] },
+  extras: { pendingScanItems: number; scanProblem: string | null; autoSaved?: AutoSaved[]; briefings?: Array<{ tripId: number; lines: string[] }> },
 ): { hasContent: boolean; message: string; count: number } {
   const lines: string[] = [];
   let count = 0;
+  // A trip about to start comes first, told in one piece (briefing.ts); what
+  // that says is not repeated below.
+  const briefings = extras.briefings ?? [];
+  const briefed = new Set(briefings.map((b) => b.tripId));
+  for (const b of briefings) {
+    lines.push(...b.lines);
+    count += 1;
+  }
+  const rest = reminders.filter((r) => !(briefed.has(r.tripId) && IN_BRIEFING.has(r.kind)));
   for (const [urgency, heading] of groupTitles()) {
-    const items = reminders.filter((r) => r.urgency === urgency);
+    const items = rest.filter((r) => r.urgency === urgency);
     if (items.length === 0) continue;
     lines.push(tr(`[${heading}]`, `【${heading}】`));
     for (const r of items) {

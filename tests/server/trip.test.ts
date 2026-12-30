@@ -119,14 +119,19 @@ describe("reminders", () => {
     ]);
     const digest = await h.call("dailyReminderDigest", {});
     expect(digest.hasContent).toBe(true);
-    expect(digest.message.split("\n").slice(0, 4)).toEqual([
+    // The trip itself first, in one piece; then what is due.
+    expect(digest.message.split("\n").slice(0, 8)).toEqual([
       "行囊提醒 · 3月8日",
+      "【2 天后出发 · 魁北克城 · 蒙特利尔 · 多伦多之行】",
+      "· 第一站：3月10日 11:35 芝加哥 ORD → 蒙特利尔 YUL",
+      "· 证件：护照或身份证（需要签证的话一并带上）；交押金用的信用卡（Hotel NOA Quebec）",
+      "· 还没订：魁北克城 → 蒙特利尔（3月13日）；蒙特利尔 → 多伦多（3月15日）；多伦多 → 芝加哥（3月16日）",
       "【今天】",
       "· Hotel NOA Quebec 免费取消截止 — 3月8日 16:00 截止（魁北克城 · 蒙特利尔 · 多伦多之行）",
       "【3 天内】",
     ]);
-    // Further-out items stay in the app, out of the message.
-    expect(digest.message).not.toContain("还没订");
+    // What is not booked yet is said once, not again further down.
+    expect(digest.message.match(/还没订/g)).toHaveLength(1);
   });
 
   test("the day before leaving, the departure itself is raised; a passed deadline is not", async () => {

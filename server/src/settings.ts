@@ -22,6 +22,8 @@ export type Settings = {
   /** What a mailbox scan finds goes straight into the trips. Off: it waits in
    *  a preview until the owner confirms it. */
   autoSave: boolean;
+  /** Trips without a picture get one looked for. */
+  autoPictures: boolean;
 };
 
 export function isTimeZone(zone: unknown): zone is string {
@@ -41,6 +43,8 @@ function clean(raw: Partial<Record<keyof Settings, unknown>> | null): Settings {
     homeCity: typeof raw?.homeCity === "string" ? raw.homeCity.trim().slice(0, 60) : "",
     tempUnit: TEMP_UNITS.find((u) => u === raw?.tempUnit) ?? null,
     autoSave: raw?.autoSave === true,
+    // On unless switched off: apps from before there was a switch get it too.
+    autoPictures: raw?.autoPictures !== false,
   };
 }
 

@@ -83,7 +83,7 @@ describe("settings", () => {
   test("a fresh install is in English, saves what it finds by itself, and waits for the device's time zone and unit", async () => {
     const h = createHarness({ settings: null });
     const d = await h.call("getDashboard", {});
-    expect(d.settings).toEqual({ lang: "en", homeZone: null, homeCity: "", tempUnit: null, autoSave: true });
+    expect(d.settings).toEqual({ lang: "en", homeZone: null, homeCity: "", tempUnit: null, autoSave: true, autoPictures: true });
     const saved = await h.call("saveSettings", { homeZone: "Asia/Tokyo", tempUnit: "F" });
     expect(saved).toMatchObject({ ok: true, message: "Settings saved.", settings: { lang: "en", homeZone: "Asia/Tokyo", tempUnit: "F" } });
   });
@@ -113,7 +113,7 @@ describe("settings", () => {
   test("damaged settings fall back to the defaults instead of failing every page", async () => {
     const h = createHarness({ settings: null });
     h.sqlite.query("INSERT INTO meta (key, value) VALUES ('settings', '{broken')").run();
-    expect((await h.call("getDashboard", {})).settings).toEqual({ lang: "en", homeZone: null, homeCity: "", tempUnit: null, autoSave: false });
+    expect((await h.call("getDashboard", {})).settings).toEqual({ lang: "en", homeZone: null, homeCity: "", tempUnit: null, autoSave: false, autoPictures: true });
   });
 
   test("today is the day at home, not a fixed zone's", async () => {

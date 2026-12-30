@@ -46,6 +46,8 @@ export type Harness = {
   weatherQueries: string[];
   /** Make the next spawnTask fail with this error. */
   failNextSpawn: { error: string | null };
+  /** Illustrations asked for; none can be drawn until `works` is set. */
+  drawings: { works: boolean; prompts: string[] };
   meta(key: string): string | null;
 };
 
@@ -62,13 +64,15 @@ export function migrationsUpTo(lastTag: string): string {
   return dir;
 }
 
-export type HarnessSettings = { lang?: "en" | "zh"; homeZone?: string | null; homeCity?: string; tempUnit?: "C" | "F" | null; autoSave?: boolean };
+export type HarnessSettings = { lang?: "en" | "zh"; homeZone?: string | null; homeCity?: string; tempUnit?: "C" | "F" | null; autoSave?: boolean; autoPictures?: boolean };
 
 /** What most tests run with: their bookings and expectations are written in
  *  Chinese, for a traveller at home in US Central time. With TEST_LANG=en the
  *  app runs in English instead: for the tests that check no wording (the
- *  model and robustness tests), whose results must not depend on it. */
-export const TEST_SETTINGS: HarnessSettings = { lang: process.env.TEST_LANG === "en" ? "en" : "zh", homeZone: "America/Chicago", tempUnit: "C" };
+ *  model and robustness tests), whose results must not depend on it. Looking
+ *  for pictures is off, so that saving a trip starts no extra task: the tests
+ *  about it switch it on, and TEST_PICTURES=on runs the others with it. */
+export const TEST_SETTINGS: HarnessSettings = { lang: process.env.TEST_LANG === "en" ? "en" : "zh", homeZone: "America/Chicago", tempUnit: "C", autoPictures: process.env.TEST_PICTURES === "on" };
 
 /** `settings: null` leaves the app as freshly installed; a database handed in
  *  through `sqlite` is never touched. */
@@ -88,6 +92,7 @@ export function createHarness(opts: { sqlite?: Database; migrationsFolder?: stri
   const weather = new Map<string, WeatherContent>();
   const weatherQueries: string[] = [];
   const failNextSpawn: { error: string | null } = { error: null };
+  const drawings = { works: false, prompts: [] as string[] };
 
   const ctx: Ctx = {
     db: <T extends Record<string, unknown>>() => db as unknown as BunSQLiteDatabase<T>,
@@ -134,8 +139,12 @@ export function createHarness(opts: { sqlite?: Database; migrationsFolder?: stri
         }
         throw new Error(`no weather scripted for "${query}"`);
       },
-      async generate_media() {
-        return null;
+      async generate_media(prompt) {
+        drawings.prompts.push(prompt);
+        if (!drawings.works) return null;
+        const blobKey = `drawn/${drawings.prompts.length}.jpg`;
+        blobs.set(blobKey, { bytes: new Uint8Array([0xff, 0xd8]), contentType: "image/jpeg" });
+        return { blobKey, contentType: "image/jpeg" };
       },
     },
     async executePrivileged<C extends PrivilegedContract>(contract: C, args: z.input<C["request"]>): Promise<z.infer<C["response"]>> {
@@ -169,7 +178,7 @@ export function createHarness(opts: { sqlite?: Database; migrationsFolder?: stri
     return row ? row.value : null;
   }
 
-  return { ctx, sqlite, db, call, spawned, blobs, invalidations, inferenceQueue, inferencePrompts, weather, weatherQueries, failNextSpawn, meta };
+  return { ctx, sqlite, db, call, spawned, blobs, invalidations, inferenceQueue, inferencePrompts, weather, weatherQueries, failNextSpawn, drawings, meta };
 }
 
 /** A scan item as the scanning agent submits it to stageScanResults. */
