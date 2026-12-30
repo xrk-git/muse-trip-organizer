@@ -2,7 +2,10 @@
 
 [English](README.md) · **中文**
 
-<img src="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/zh/cover.png" alt="确认邮件自动变成按天排列的行程">
+<picture>
+<source media="(max-width: 767px)" srcset="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@cda270ed3305b7d0fac480606a7308bab7774e44/docs/screenshots/zh/cover-phone.webp">
+<img src="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@cda270ed3305b7d0fac480606a7308bab7774e44/docs/screenshots/zh/cover.webp" alt="确认邮件自动变成按天排列的行程">
+</picture>
 
 **自动查你的 Gmail，自动整理好你的旅行。**
 
@@ -23,8 +26,8 @@
 | **发消息** | 每天一条简短消息，列出新加的预订和该处理的事；没有事就不发。 |
 
 <picture>
-<source media="(max-width: 767px)" srcset="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/zh/automatic-phone.png">
-<img src="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/zh/automatic.png" alt="从 Gmail 保存的预订、酒店详情、改了时间的航班、缺少的交通、准备清单和穿衣建议">
+<source media="(max-width: 767px)" srcset="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@cda270ed3305b7d0fac480606a7308bab7774e44/docs/screenshots/zh/automatic-phone.webp">
+<img src="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@cda270ed3305b7d0fac480606a7308bab7774e44/docs/screenshots/zh/automatic.webp" alt="从 Gmail 保存的预订、酒店详情、改了时间的航班、缺少的交通、准备清单和穿衣建议">
 </picture>
 
 **决定权仍在你手里。** 首页会显示新加了什么，一键就能撤销。你删掉的预订不会自己回来。取消邮件没写明是哪个预订时，应用不会取消任何预订，而是问你。想先看再存？在设置里关掉**新预订自动保存**，新找到的预订就会留在预览里，等你点**保存**。
@@ -53,8 +56,8 @@
 ## 旅途中
 
 <picture>
-<source media="(max-width: 767px)" srcset="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/zh/on-the-trip-phone.png">
-<img src="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/zh/on-the-trip.png" alt="「今天」页面、全屏二维码门票、给司机看的大字地址">
+<source media="(max-width: 767px)" srcset="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@cda270ed3305b7d0fac480606a7308bab7774e44/docs/screenshots/zh/on-the-trip-phone.webp">
+<img src="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@cda270ed3305b7d0fac480606a7308bab7774e44/docs/screenshots/zh/on-the-trip.webp" alt="「今天」页面、全屏二维码门票、给司机看的大字地址">
 </picture>
 
 - 打开就是**今天**：现在在做什么、接下来是什么、今晚住哪里。
@@ -66,8 +69,8 @@
 ## 出发前
 
 <picture>
-<source media="(max-width: 767px)" srcset="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/zh/before-the-trip-phone.png">
-<img src="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@b43a5b56e359d588f6e7b39313e51d23373e2c83/docs/screenshots/zh/before-the-trip.png" alt="游玩攻略和 PDF 行程单">
+<source media="(max-width: 767px)" srcset="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@cda270ed3305b7d0fac480606a7308bab7774e44/docs/screenshots/zh/before-the-trip-phone.webp">
+<img src="https://cdn.jsdelivr.net/gh/xrk-git/muse-trip-organizer@cda270ed3305b7d0fac480606a7308bab7774e44/docs/screenshots/zh/before-the-trip.webp" alt="游玩攻略和 PDF 行程单">
 </picture>
 
 - **游玩攻略**：回答几个问题，得到按天安排的景点、餐厅和当地活动，自动避开已有的预订。用一句话就能调整，比如「第二天的晚餐换一家安静点的」。你的 Muse 提供地图组件时会显示每天的地图，否则可以在 Google 地图中查看当天路线。
